@@ -1,0 +1,111 @@
+#include <Servo.h>
+
+Servo sortingServo;
+
+// Pin configuration
+const int moisturePin = A0;
+const int trigPin = 7;
+const int echoPin = 6;
+const int servoPin = 9;
+
+// Moisture threshold
+const int moistureThreshold = 935;
+
+// Servo positions
+const int wetPosition = 30;
+const int dryPosition = 150;
+const int homePosition = 90;
+
+// Ultrasonic distance function
+int getDistance() {
+
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(trigPin, LOW);
+
+  long duration = pulseIn(echoPin, HIGH, 30000);
+
+  if (duration == 0) {
+    return -1;
+  }
+
+  int distance = duration * 0.034 / 2;
+
+  return distance;
+}
+
+void setup() {
+
+  Serial.begin(9600);
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  sortingServo.attach(servoPin);
+  sortingServo.write(homePosition);
+
+  Serial.println("Smart Dustbin Ready");
+  Serial.println("--------------------");
+}
+
+void loop() {
+
+  // Read ultrasonic distance
+  int distance = getDistance();
+
+  // Display distance
+  Serial.print("Ultrasonic Distance: ");
+
+  if (distance == -1) {
+    Serial.println("No Echo");
+  } else {
+    Serial.print(distance);
+    Serial.println(" cm");
+  }
+
+  // Detect object within 10 cm
+  if (distance > 0 && distance < 10) {
+
+    Serial.println("Object Detected!");
+
+    // Wait 2 seconds
+    delay(2000);
+
+    // Read moisture sensor
+    int moistureValue = analogRead(moisturePin);
+
+    Serial.print("Moisture Value: ");
+    Serial.println(moistureValue);
+
+    // Wet and dry waste classification
+    if (moistureValue < moistureThreshold) {
+
+      Serial.println("WET WASTE");
+
+      sortingServo.write(wetPosition);
+      delay(2000);
+
+    } else {
+
+      Serial.println("DRY WASTE");
+
+      sortingServo.write(dryPosition);
+      delay(2000);
+    }
+
+    // Return servo to horizontal position
+    sortingServo.write(homePosition);
+
+    Serial.println("Sorting Completed");
+    Serial.println("--------------------");
+
+    // Wait before next detection
+    delay(1500);
+  }
+
+  delay(200);
+}
